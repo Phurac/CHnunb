@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Kiểm Tra: Chuyển Hóa Nucleotid</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary-color: #0077b6; /* Xanh dương chủ đạo */
+            --secondary-color: #e67e22; /* Cam (cho nút reset) */
+            --success-color: #2ecc71; /* Xanh lá (đúng) */
+            --danger-color: #e74c3c; /* Đỏ (sai) */
+            --neutral-bg: #f5f7fa; /* Nền nhẹ */
+            --card-bg: #ffffff; /* Nền thẻ */
+            --shadow-light: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --border-radius: 8px;
+        }
+
+        /* Base Styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--neutral-bg);
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+
+        .app-wrapper {
+            display: flex;
+            max-width: 1200px;
+            margin: 30px auto;
+            gap: 20px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+            font-weight: 700;
+        }
+
+        /* --- Main Content Area --- */
+        .quiz-main {
+            flex-grow: 1;
+            padding: 20px;
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-light);
+        }
+
+        /* --- Question Palette Sidebar (Navigation) --- */
+        .quiz-sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 30px; /* Cố định sidebar khi cuộn */
+            height: fit-content;
+            padding: 20px;
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-light);
+        }
+
+        .palette-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        #question-palette {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .palette-item {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            background-color: #ddd;
+            color: #333;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            border: 1px solid #ccc;
+        }
+
+        /* Trạng thái trong Palette */
+        .palette-item:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .palette-item[data-status="answered"] {
+            background-color: #a4e1ff; /* Xanh nhạt: đã trả lời */
+            border-color: var(--primary-color);
+        }
+        .palette-item[data-status="correct"] {
+            background-color: var(--success-color);
+            color: white;
+            border-color: var(--success-color);
+        }
+        .palette-item[data-status="incorrect"],
+        .palette-item[data-status="unanswered"] {
+            background-color: var(--danger-color);
+            color: white;
+            border-color: var(--danger-color);
+        }
+        .palette-item[data-status="unanswered-final"] { /* Chưa trả lời sau khi nộp */
+            background-color: #fce3e6;
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        
+        /* --- Vùng Kết Quả Cuối Cùng --- */
+        #final-result-area {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: var(--border-radius);
+            background: linear-gradient(135deg, #eaf6ff, #d1e3f8);
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+            display: none;
+        }
+
+        #final-result-area h2 {
+            margin: 0 0 10px 0;
+            font-size: 2em;
+        }
+
+        /* Thanh điểm thang 10 */
+        .score-bar-container {
+            width: 90%;
+            margin: 15px auto 5px;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .score-bar {
+            height: 30px;
+            width: 0%;
+            background-color: var(--success-color);
+            text-align: center;
+            line-height: 30px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: width 1s ease-in-out;
+            background: linear-gradient(90deg, #3498db, var(--success-color));
+        }
+
+        /* --- Câu hỏi và Đáp án --- */
+        .question-block {
+            margin-bottom: 40px;
+            padding: 20px;
+            border: 1px solid #dcdcdc;
+            border-radius: var(--border-radius);
+            background-color: var(--card-bg);
+            scroll-margin-top: 30px; /* Để khi nhảy câu hỏi không bị che bởi header */
+            transition: box-shadow 0.2s;
+        }
+        .question-block:hover {
+            box-shadow: 0 0 10px rgba(0, 119, 182, 0.1);
+        }
+
+        .question-text {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--primary-color);
+            padding-left: 15px;
+        }
+
+        .option-button {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 15px 20px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: #fefefe;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+            font-size: 1em;
+            color: #2c3e50;
+        }
+        
+        .option-button span {
+            margin-right: 10px;
+            font-weight: 600;
+            color: #777;
+        }
+
+        .option-button:hover:not(.disabled) {
+            background-color: #f0f8ff;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 5px rgba(0, 119, 182, 0.2);
+        }
+        
+        .option-button.selected {
+            background-color: #eaf6ff; /* Màu đánh dấu đã chọn */
+            border-color: var(--primary-color);
+            box-shadow: 0 0 5px rgba(0, 119, 182, 0.4);
+        }
+
+        /* Trạng thái sau khi Nộp Bài */
+        .option-button.correct {
+            background-color: #e9f7ef !important; /* Xanh lá nhạt */
+            border-color: var(--success-color) !important;
+            font-weight: 600;
+            color: #27ae60;
+        }
+        .option-button.correct span {
+            color: #27ae60;
+        }
+
+        .option-button.incorrect-selected {
+            background-color: #fbecec !important; /* Đỏ nhạt */
+            border-color: var(--danger-color) !important;
+            font-weight: 600;
+            color: #c0392b;
+        }
+        .option-button.incorrect-selected span {
+            color: #c0392b;
+        }
+        
+        /* --- Feedback và Giải thích --- */
+        .result-icon {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+        .result-icon.correct-icon {
+            color: var(--success-color);
+        }
+        .result-icon.incorrect-icon {
+            color: var(--danger-color);
+        }
+
+        .feedback-area {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            font-weight: 600;
+            display: none; /* Chỉ hiện sau khi Nộp Bài */
+            border-left: 5px solid;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .feedback-area.correct-feedback {
+            background-color: #d4edda;
+            border-color: var(--success-color);
+            color: #155724;
+        }
+        
+        .feedback-area.incorrect-feedback {
+            background-color: #f8d7da;
+            border-color: var(--danger-color);
+            color: #721c24;
+        }
+
+        /* Nút toggle giải thích */
+        .explanation-toggle {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 0.9em;
+            transition: background-color 0.2s;
+            display: block;
+        }
+        .explanation-toggle:hover {
+            background-color: #005691;
+        }
+
+        .explanation-text {
+            margin-top: 10px;
+            font-weight: normal;
+            font-size: 0.95em;
+            line-height: 1.4;
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 4px;
+            border: 1px dashed #ccc;
+            display: none; /* Mặc định ẩn sau khi nộp bài */
+        }
+        .explanation-text strong {
+            color: var(--primary-color);
+        }
+
+        /* --- Nút hành động --- */
+        .action-button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+        
+        #submit-button {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        #submit-button:hover:not(:disabled) {
+            background-color: #005691;
+        }
+        
+        #submit-button:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        #restart-button {
+            background-color: var(--secondary-color);
+            color: white;
+            display: none;
+        }
+        
+        #restart-button:hover {
+            background-color: #b9601d;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .app-wrapper {
+                flex-direction: column;
+                margin: 20px;
+            }
+            .quiz-sidebar {
+                width: 100%;
+                position: static;
+                margin-bottom: 20px;
+            }
+            #question-palette {
+                grid-template-columns: repeat(10, 1fr); /* Tăng số cột trên mobile */
+            }
+            .quiz-main {
+                padding: 15px;
+            }
+            .question-text {
+                font-size: 1.1em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        
+        <div class="quiz-main">
+            <h1>Bài Kiểm Tra: Chuyển Hóa Nucleotid</h1>
+
+            <div id="final-result-area">
+                <h2><i class="fas fa-trophy"></i> KẾT QUẢ BÀI LÀM</h2>
+                <p id="correct-count-display">Số câu đúng: 0 / 50</p>
+                <p>Điểm thang 10:</p>
+                <div class="score-bar-container">
+                    <div class="score-bar" id="score-bar">0/10</div>
+                </div>
+            </div>
+            
+            <div id="questions-list">
+                </div>
+        </div>
+
+        <div class="quiz-sidebar">
+            <div class="palette-title">Bảng Điều Hướng Câu Hỏi</div>
+            <div id="question-palette">
+                </div>
+            
+            <button id="submit-button" class="action-button" onclick="submitQuiz()">
+                <i class="fas fa-paper-plane"></i> Nộp Bài và Xem Kết Quả
+            </button>
+            <button id="restart-button" class="action-button" onclick="resetQuiz()">
+                <i class="fas fa-redo-alt"></i> Làm Lại Bài Kiểm Tra
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // JavaScript Logic
+
+        // Global array to store the index of the selected option for each question (null if not answered)
+        const userSelections = new Array(50).fill(null); 
+        let quizSubmitted = false;
+
+        // Dữ liệu 50 câu hỏi trắc nghiệm đã loại bỏ ký hiệu Toán học
+        const quizData = [
+            {
+                "questionNumber": 1,
+                "question": "Nucleotid là đơn vị cấu tạo của acid nucleic nào?",
+                "answerOptions": [
+                    {"text": "Protein và Lipid", "isCorrect": false},
+                    {"text": "ADN và ARN", "isCorrect": true},
+                    {"text": "Acid amin và Glucose", "isCorrect": false},
+                    {"text": "Coenzym A và FAD", "isCorrect": false}
+                ],
+                "explanation": "Nucleotid (gồm base nitrogen, đường pentose và nhóm phosphat) là đơn vị cơ bản để xây dựng chuỗi **ADN** (Deoxyribonucleic acid) và **ARN** (Ribonucleic acid)."
+            },
+            {
+                "questionNumber": 2,
+                "question": "Sản phẩm thoái hóa cuối cùng của base purin ở người là chất nào?",
+                "answerOptions": [
+                    {"text": "Ure", "isCorrect": false},
+                    {"text": "Acid uric", "isCorrect": true},
+                    {"text": "Allantoin", "isCorrect": false},
+                    {"text": "Acid lactic", "isCorrect": false}
+                ],
+                "explanation": "Base purin (Adenin và Guanin) bị thoái hóa tạo thành **Acid uric**. Ở người, acid uric là sản phẩm cuối cùng do cơ thể thiếu enzyme Urat oxidase."
+            },
+            {
+                "questionNumber": 3,
+                "question": "Enzyme xúc tác phản ứng chuyển hypoxanthin thành xanthin và xanthin thành acid uric là gì?",
+                "answerOptions": [
+                    {"text": "Adenosin deaminase", "isCorrect": false},
+                    {"text": "Xanthin oxidase", "isCorrect": true},
+                    {"text": "HGPRT", "isCorrect": false},
+                    {"text": "Urease", "isCorrect": false}
+                ],
+                "explanation": "**Xanthin oxidase** là enzyme chính trong thoái hóa purin, chịu trách nhiệm oxy hóa Hypoxanthin thành Xanthin, và sau đó oxy hóa Xanthin thành Acid uric."
+            },
+            {
+                "questionNumber": 4,
+                "question": "Thuốc Allopurinol có tác dụng điều trị bệnh Gout bằng cách ức chế enzyme nào?",
+                "answerOptions": [
+                    {"text": "Ribonucleotid reductase", "isCorrect": false},
+                    {"text": "Xanthin oxidase", "isCorrect": true},
+                    {"text": "Thymidylat synthetase", "isCorrect": false},
+                    {"text": "Guanin deaminase", "isCorrect": false}
+                ],
+                "explanation": "**Allopurinol** là chất ức chế cạnh tranh với Xanthin oxidase, làm giảm sản xuất acid uric, từ đó điều trị bệnh Gout."
+            },
+            {
+                "questionNumber": 5,
+                "question": "Bệnh lý di truyền do thiếu hụt enzyme Hypoxanthin-guanin phosphoribosyltransferase (HGPRT) được gọi là gì?",
+                "answerOptions": [
+                    {"text": "Bệnh Gout", "isCorrect": false},
+                    {"text": "Hội chứng Lesch-Nyhan", "isCorrect": true},
+                    {"text": "Thiếu máu ác tính", "isCorrect": false},
+                    {"text": "Hội chứng Addison", "isCorrect": false}
+                ],
+                "explanation": "Thiếu hụt enzyme **HGPRT** làm giảm con đường tận dụng purin, dẫn đến tăng tổng hợp purin tân tạo và tăng sản xuất acid uric, gây ra Hội chứng Lesch-Nyhan."
+            },
+            {
+                "questionNumber": 6,
+                "question": "Trong thoái hóa purin, AMP được loại nhóm phosphat tạo thành adenosin nhờ enzyme nào?",
+                "answerOptions": [
+                    {"text": "Adenosin deaminase", "isCorrect": false},
+                    {"text": "5'-nucleotidase", "isCorrect": true},
+                    {"text": "Phosphodiesterase", "isCorrect": false},
+                    {"text": "Nucleosidase", "isCorrect": false}
+                ],
+                "explanation": "Enzyme **5'-nucleotidase** thủy phân liên kết phosphat ở carbon 5' của ribose, loại nhóm phosphat khỏi nucleotid (như AMP) để tạo thành nucleosid (như Adenosin)."
+            },
+            {
+                "questionNumber": 7,
+                "question": "Acid amin nào là tiền chất để tạo ra glycinamid ribonucleotid (GAR) trong tổng hợp purin tân tạo?",
+                "answerOptions": [
+                    {"text": "Aspartat", "isCorrect": false},
+                    {"text": "Glutamin", "isCorrect": false},
+                    {"text": "Glycin", "isCorrect": true},
+                    {"text": "Serin", "isCorrect": false}
+                ],
+                "explanation": "**Glycin** cung cấp nguyên tử Carbon 4, 5 và Nitrogen 7 cho nhân purin. Glycinamid ribonucleotid (GAR) là sản phẩm của phản ứng thứ hai trong con đường tổng hợp purin tân tạo."
+            },
+            {
+                "questionNumber": 8,
+                "question": "Sản phẩm thoái hóa cuối cùng của base pyrimidin uracil là beta-alanin, CO2 và chất nào?",
+                "answerOptions": [
+                    {"text": "Acid uric", "isCorrect": false},
+                    {"text": "Ure", "isCorrect": false},
+                    {"text": "NH3", "isCorrect": true},
+                    {"text": "Succinyl CoA", "isCorrect": false}
+                ],
+                "explanation": "Thoái hóa Uracil và Cytosin tạo ra **beta-alanin**, **CO2** và **NH3**. NH3 sau đó được đưa vào chu trình Ure."
+            },
+            {
+                "questionNumber": 9,
+                "question": "Enzyme nào xúc tác phản ứng khử amin để chuyển cytosin thành uracil?",
+                "answerOptions": [
+                    {"text": "Urease", "isCorrect": false},
+                    {"text": "Cytosin desaminase", "isCorrect": true},
+                    {"text": "Dihydroorotase", "isCorrect": false},
+                    {"text": "Nucleosidase", "isCorrect": false}
+                ],
+                "explanation": "**Cytosin desaminase** (còn gọi là Cytidin deaminase) xúc tác phản ứng khử nhóm amin ở C4 của Cytosin hoặc Cytidin để tạo ra Uracil hoặc Uridin."
+            },
+            {
+                "questionNumber": 10,
+                "question": "Sản phẩm cuối cùng được tạo ra từ beta-amino isobutyrat trong thoái hóa thymin là gì?",
+                "answerOptions": [
+                    {"text": "Ure", "isCorrect": false},
+                    {"text": "Acid uric", "isCorrect": false},
+                    {"text": "Succinyl CoA", "isCorrect": true},
+                    {"text": "Allantoin", "isCorrect": false}
+                ],
+                "explanation": "Thoái hóa Thymin tạo ra **beta-amino isobutyrat**, chất này sau đó chuyển hóa tiếp thành **Succinyl CoA**, một chất trung gian đi vào chu trình Krebs."
+            },
+            {
+                "questionNumber": 11,
+                "question": "Phân tử nào là sản phẩm đầu tiên có nhân purin hoàn chỉnh được tạo thành trong con đường tổng hợp tân tạo?",
+                "answerOptions": [
+                    {"text": "Adenylat (AMP)", "isCorrect": false},
+                    {"text": "Guanylat (GMP)", "isCorrect": false},
+                    {"text": "Inosinat (IMP)", "isCorrect": true},
+                    {"text": "Adenosin", "isCorrect": false}
+                ],
+                "explanation": "Sau 10 bước trong con đường tổng hợp purin tân tạo, sản phẩm đầu tiên có nhân purin hoàn chỉnh là **Inosinat (IMP)**. IMP là điểm rẽ để tổng hợp AMP và GMP."
+            },
+            {
+                "questionNumber": 12,
+                "question": "Phản ứng đầu tiên trong tổng hợp pyrimidin tân tạo là sự kết hợp của carbamoylphosphat với chất nào?",
+                "answerOptions": [
+                    {"text": "Glycin", "isCorrect": false},
+                    {"text": "Glutamin", "isCorrect": false},
+                    {"text": "Aspartat", "isCorrect": true},
+                    {"text": "Alanin", "isCorrect": false}
+                ],
+                "explanation": "Phản ứng đầu tiên là ngưng tụ **Aspartat** và Carbamoylphosphat, tạo thành Carbamoyl Aspartat."
+            },
+            {
+                "questionNumber": 13,
+                "question": "Enzyme nào xúc tác phản ứng đầu tiên trong tổng hợp pyrimidin là gì?",
+                "answerOptions": [
+                    {"text": "Carbamoylphosphat synthetase I", "isCorrect": false},
+                    {"text": "Aspartat transcarbamoylase", "isCorrect": true},
+                    {"text": "Dihydroorotase", "isCorrect": false},
+                    {"text": "Cytidylat synthetase", "isCorrect": false}
+                ],
+                "explanation": "Enzyme **Aspartat transcarbamoylase** (ATCase) xúc tác phản ứng đầu tiên: Carbamoylphosphat + Aspartat -> Carbamoyl Aspartat."
+            },
+            {
+                "questionNumber": 14,
+                "question": "Enzyme nào xúc tác phản ứng khử trực tiếp hydroxyl ở C2' của ribonucleosid 5'-diphosphat để tạo deoxyribonucleotid?",
+                "answerOptions": [
+                    {"text": "DNA polymerase", "isCorrect": false},
+                    {"text": "Ribonucleotid reductase", "isCorrect": true},
+                    {"text": "RNA polymerase", "isCorrect": false},
+                    {"text": "Thymidylat synthetase", "isCorrect": false}
+                ],
+                "explanation": "**Ribonucleotid reductase** (RR) là enzyme then chốt, chịu trách nhiệm chuyển đổi ribose thành deoxyribose (khử nhóm OH ở C2') ở mức diphosphat (NDP -> dNDP)."
+            },
+            {
+                "questionNumber": 15,
+                "question": "Quá trình tổng hợp deoxythymidylat (dTMP) được thực hiện bằng cách methyl hóa trực tiếp nucleotid nào?",
+                "answerOptions": [
+                    {"text": "dCMP", "isCorrect": false},
+                    {"text": "dGMP", "isCorrect": false},
+                    {"text": "dUMP", "isCorrect": true},
+                    {"text": "dADP", "isCorrect": false}
+                ],
+                "explanation": "Deoxythymidylat (dTMP) được tổng hợp bằng cách methyl hóa **dUMP** (Deoxyuridylat monophosphat) dưới tác dụng của enzyme Thymidylat synthetase."
+            },
+            {
+                "questionNumber": 16,
+                "question": "Chất cho nhóm methyl trong phản ứng tổng hợp dTMP là gì?",
+                "answerOptions": [
+                    {"text": "Methionin", "isCorrect": false},
+                    {"text": "S-adenosylmethionin (SAM)", "isCorrect": false},
+                    {"text": "N5,N10-tetrahydrofolat", "isCorrect": true},
+                    {"text": "Serin", "isCorrect": false}
+                ],
+                "explanation": "**N5,N10-tetrahydrofolat** (hoạt hóa của acid folic) là chất cho nhóm methyl trong phản ứng dUMP -> dTMP do Thymidylat synthetase xúc tác."
+            },
+            {
+                "questionNumber": 17,
+                "question": "Enzyme nào xúc tác phản ứng tạo CTP từ UTP?",
+                "answerOptions": [
+                    {"text": "Kinase", "isCorrect": false},
+                    {"text": "Cytidylat synthetase", "isCorrect": true},
+                    {"text": "Thymidylat synthetase", "isCorrect": false},
+                    {"text": "Deaminase", "isCorrect": false}
+                ]
+                ,
+                "explanation": "Phản ứng UTP -> CTP là phản ứng amin hóa (thay nhóm carbonyl bằng nhóm amin) ở C4 của UTP, được xúc tác bởi **Cytidylat synthetase**."
+            },
+            {
+                "questionNumber": 18,
+                "question": "Acid amin nào là chất cho nhóm amin trong phản ứng tổng hợp CTP từ UTP?",
+                "answerOptions": [
+                    {"text": "Aspartat", "isCorrect": false},
+                    {"text": "Glutamin", "isCorrect": true},
+                    {"text": "Glycin", "isCorrect": false},
+                    {"text": "Alanin", "isCorrect": false}
+                ]
+                ,
+                "explanation": "**Glutamin** là chất cho nhóm amin trong phản ứng chuyển UTP thành CTP, nhờ enzyme Cytidylat synthetase."
+            },
+            {
+                "questionNumber": 19,
+                "question": "Loại nuclease nào thủy phân liên kết phosphodieste theo kiểu không chọn lọc, cắt một mono-nucleotid ở đầu 5’ hoặc 3’?",
+                "answerOptions": [
+                    {"text": "Endonuclease", "isCorrect": false},
+                    {"text": "Deoxyribonuclease", "isCorrect": false},
+                    {"text": "Exonuclease", "isCorrect": true},
+                    {"text": "Ribonuclease", "isCorrect": false}
+                ]
+                ,
+                "explanation": "**Exonuclease** (ngoại nuclease) thủy phân các liên kết phosphodieste bắt đầu từ các đầu mút (5' hoặc 3') của chuỗi acid nucleic."
+            },
+            {
+                "questionNumber": 20,
+                "question": "Tổ chức nào trong cơ thể đặc biệt phụ thuộc vào con đường tận dụng (salvage pathway) các nucleotid?",
+                "answerOptions": [
+                    {"text": "Gan", "isCorrect": false},
+                    {"text": "Cơ", "isCorrect": false},
+                    {"text": "Não", "isCorrect": true},
+                    {"text": "Thận", "isCorrect": false}
+                ]
+                ,
+                "explanation": "Tế bào **Não** và tế bào miễn dịch (lympho) phụ thuộc chủ yếu vào con đường tận dụng (salvage pathway) vì chúng thiếu enzyme cần thiết cho tổng hợp tân tạo hoặc cần tái tạo nucleotid nhanh chóng."
+            },
+            {
+                "questionNumber": 21,
+                "question": "Nucleotid vòng nào đóng vai trò là chất thông tin thứ hai (second messenger) trong tế bào?",
+                "answerOptions": [
+                    {"text": "ADP", "isCorrect": false},
+                    {"text": "ATP", "isCorrect": false},
+                    {"text": "AMP vòng (cAMP)", "isCorrect": true},
+                    {"text": "NAD", "isCorrect": false}
+                ]
+                ,
+                "explanation": "**AMP vòng (cAMP)** được tạo ra từ ATP bởi enzyme Adenylat cyclase, là chất thông tin thứ cấp quan trọng tham gia vào truyền tín hiệu tế bào."
+            },
+            {
+                "questionNumber": 22,
+                "question": "Enzyme nào xúc tác phản ứng khử amin adenosin thành inosin?",
+                "answerOptions": [
+                    {"text": "Adenosin desaminase", "isCorrect": true},
+                    {"text": "Guanin desaminase", "isCorrect": false},
+                    {"text": "Nucleosidase", "isCorrect": false},
+                    {"text": "Xanthin oxidase", "isCorrect": false}
+                ]
+                ,
+                "explanation": "**Adenosin desaminase (ADA)** loại bỏ nhóm amin khỏi Adenosin, biến nó thành Inosin. Đây là một bước quan trọng trong thoái hóa purin."
+            },
+            {
+                "questionNumber": 23,
+                "question": "Sự thiếu hụt enzyme Adenosin desaminase gây ra bệnh lý nào?",
+                "answerOptions": [
+                    {"text": "Bệnh Gout", "isCorrect": false},
+                    {"text": "Thiếu hụt miễn dịch trầm trọng (SCID)", "isCorrect": true},
+                    {"text": "Thiếu máu hồng cầu hình liềm", "isCorrect": false},
+                    {"text": "Phenylketonuria", "isCorrect": false}
+                ]
+                ,
+                "explanation": "Thiếu hụt **ADA** dẫn đến tích lũy deoxyadenosin và dATP, gây độc cho tế bào lympho, gây ra bệnh **SCID** (Severe Combined Immunodeficiency)."
+            },
+            {
+                "questionNumber": 24,
+                "question": "Ở người, purin được thoái hóa thành acid uric do thiếu enzyme nào có ở nhiều loài động vật khác?",
+                "answerOptions": [
+                    {"text": "Xanthin oxidase", "isCorrect": false},
+                    {"text": "Urease", "isCorrect": false},
+                    {"text": "Urat oxidase", "isCorrect": true},
+                    {"text": "Allantoinase", "isCorrect": false}
+                ]
+                ,
+                "explanation": "Ở hầu hết động vật, acid uric được chuyển hóa tiếp thành allantoin nhờ enzyme **Urat oxidase**. Người và một số loài linh trưởng không có enzyme này, nên acid uric là sản phẩm cuối cùng."
+            },
+            {
+                "questionNumber": 25,
+                "question": "Chất cho nhóm formyl (tạo C2 và C8) của nhân purin trong tổng hợp tân tạo là gì?",
+                "answerOptions": [
+                    {"text": "Aspartat", "isCorrect": false},
+                    {"text": "Glutamin", "isCorrect": false},
+                    {"text": "Glycin", "isCorrect": false},
+                    {"text": "N10-formyl tetrahydrofolat", "isCorrect": true}
+                ],
+                "explanation": "Carbon **C2** và Carbon **C8** của nhân purin được cung cấp bởi **N10-formyl tetrahydrofolat** (dẫn xuất hoạt hóa của acid folic) trong hai bước formyl hóa."
+            },
+            {
+                "questionNumber": 26,
+                "question": "Trong tổng hợp purin tân tạo, IMP được chuyển thành AMP bằng cách ngưng tụ với Aspartat tạo thành chất trung gian nào?",
+                "answerOptions": [
+                    {"text": "GMP", "isCorrect": false},
+                    {"text": "Adenylosuccinat", "isCorrect": true},
+                    {"text": "XMP", "isCorrect": false},
+                    {"text": "Inosin", "isCorrect": false}
+                ],
+                "explanation": "Phản ứng IMP -> AMP xảy ra qua hai bước, bước đầu tiên là ngưng tụ **IMP** với **Aspartat** để tạo thành **Adenylosuccinat**."
+            },
+            {
+                "questionNumber": 27,
+                "question": "Carbamoylphosphat được tổng hợp ở bào tương (cytosol) để tổng hợp pyrimidin nhờ enzyme nào?",
+                "answerOptions": [
+                    {"text": "Carbamoylphosphat synthetase I (CPS I)", "isCorrect": false},
+                    {"text": "Carbamoylphosphat synthetase II (CPS II)", "isCorrect": true},
+                    {"text": "Aspartat transcarbamoylase", "isCorrect": false},
+                    {"text": "Urease", "isCorrect": false}
+                ],
+                "explanation": "**CPS I** diễn ra ở ty thể (tham gia chu trình Ure). **CPS II** diễn ra ở bào tương (cytosol) và là enzyme điều hòa tổng hợp pyrimidin tân tạo."
+            },
+            {
+                "questionNumber": 28,
+                "question": "Chất nào là chất nhận điện tử trực tiếp trong phản ứng oxy hóa hypoxanthin/xanthin thành acid uric do Xanthin oxidase xúc tác?",
+                "answerOptions": [
+                    {"text": "NADP+", "isCorrect": false},
+                    {"text": "Oxygen (O2)", "isCorrect": true},
+                    {"text": "FAD", "isCorrect": false},
+                    {"text": "ATP", "isCorrect": false}
+                ],
+                "explanation": "Xanthin oxidase là một metalloenzyme chứa molybdæn, sử dụng **Oxygen (O2)** làm chất nhận điện tử cuối cùng, tạo ra hydrogen peroxide (H2O2) hoặc anion superoxide (O2-)."
+            },
+            {
+                "questionNumber": 29,
+                "question": "Loại nuclease nào thủy phân các liên kết phosphodieste trong ARN?",
+                "answerOptions": [
+                    {"text": "Deoxyribonuclease", "isCorrect": false},
+                    {"text": "Ribonuclease", "isCorrect": true},
+                    {"text": "Exonuclease", "isCorrect": false},
+                    {"text": "Phosphodiesterase", "isCorrect": false}
+                ],
+                "explanation": "**Ribonuclease** (RNase) là enzyme chuyên biệt cắt các liên kết phosphodieste trong RNA."
+            },
+            {
+                "questionNumber": 30,
+                "question": "Phản ứng đầu tiên trong thoái hóa pyrimidin (uracil/thymin) là phản ứng gì?",
+                "answerOptions": [
+                    {"text": "Khử amin", "isCorrect": false},
+                    {"text": "Oxy hóa", "isCorrect": false},
+                    {"text": "Khử vòng (reduction)", "isCorrect": true},
+                    {"text": "Phosphoryl hóa", "isCorrect": false}
+                ],
+                "explanation": "Bước đầu tiên trong thoái hóa pyrimidin là **khử vòng** (reduction) của liên kết đôi C5-C6 do Dihydropyrimidin dehydrogenase xúc tác, tạo Dihydrouracil/Dihydrothymin."
+            },
+            {
+                "questionNumber": 31,
+                "question": "Phản ứng Orotidylat -> UMP được xúc tác bởi enzyme nào?",
+                "answerOptions": [
+                    {"text": "Orotat phosphoribosyltransferase", "isCorrect": false},
+                    {"text": "Orotidylat decarboxylase", "isCorrect": true},
+                    {"text": "Dihydroorotase", "isCorrect": false},
+                    {"text": "Nucleosidase", "isCorrect": false}
+                ],
+                "explanation": "Phản ứng này là khử nhóm carboxyl của Orotidylat, được xúc tác bởi enzyme **Orotidylat decarboxylase**."
+            },
+            {
+                "questionNumber": 32,
+                "question": "Guanin và Hypoxanthin được tận dụng để tạo thành nucleotid nhờ sự kết hợp với phân tử nào?",
+                "answerOptions": [
+                    {"text": "Ribose", "isCorrect": false},
+                    {"text": "ATP", "isCorrect": false},
+                    {"text": "PRPP (Phosphoribosyl pyrophosphat)", "isCorrect": true},
+                    {"text": "Ribose 5-phosphat", "isCorrect": false}
+                ],
+                "explanation": "Các base purin tự do được kết hợp với **PRPP** (dạng hoạt hóa của ribose) nhờ enzyme HGPRT để tạo ra nucleotid tương ứng (IMP/GMP). Đây là con đường tận dụng."
+            },
+            {
+                "questionNumber": 33,
+                "question": "Adenosin có tác dụng sinh học nào ở động vật có vú?",
+                "answerOptions": [
+                    {"text": "Tăng huyết áp", "isCorrect": false},
+                    {"text": "Làm chậm hoạt động của tim", "isCorrect": true},
+                    {"text": "Tăng cường hoạt động của tim", "isCorrect": false},
+                    {"text": "Kích thích co cơ", "isCorrect": false}
+                ],
+                "explanation": "Adenosin hoạt động như một chất giãn mạch và chất ức chế thần kinh ở một số khu vực. Trong tim, nó hoạt động như một chất chống loạn nhịp, **làm chậm nhịp tim**."
+            },
+            {
+                "questionNumber": 34,
+                "question": "Trong bệnh Gout, urat có thể lắng đọng trong tổ chức nào?",
+                "answerOptions": [
+                    {"text": "Mô mỡ, da", "isCorrect": false},
+                    {"text": "Khớp, sụn, thận", "isCorrect": true},
+                    {"text": "Tủy xương, gan", "isCorrect": false},
+                    {"text": "Máu, bạch huyết", "isCorrect": false}
+                ],
+                "explanation": "Bệnh Gout là do tăng nồng độ acid uric máu, dẫn đến hình thành các tinh thể urat monosodium, lắng đọng chủ yếu ở các **khớp**, sụn, mô mềm và có thể gây sỏi ở **thận**."
+            },
+            {
+                "questionNumber": 35,
+                "question": "Acid amin nào tham gia cung cấp N3 và N9 của nhân purin trong tổng hợp tân tạo?",
+                "answerOptions": [
+                    {"text": "Glycin", "isCorrect": false},
+                    {"text": "Aspartat", "isCorrect": false},
+                    {"text": "Glutamin", "isCorrect": true},
+                    {"text": "Serin", "isCorrect": false}
+                ],
+                "explanation": "Nitrogen **N3** và Nitrogen **N9** của nhân purin được cung cấp bởi nhóm amide của **Glutamin**."
+            },
+            {
+                "questionNumber": 36,
+                "question": "Enzyme nào xúc tác phản ứng Inosin -> Hypoxanthin và Ribose?",
+                "answerOptions": [
+                    {"text": "Nucleosidase", "isCorrect": true},
+                    {"text": "5'-nucleotidase", "isCorrect": false},
+                    {"text": "Adenosin deaminase", "isCorrect": false},
+                    {"text": "Xanthin oxidase", "isCorrect": false}
+                ],
+                "explanation": "**Nucleosidase** (còn gọi là Purin Nucleosid Phosphorylase - PNP) xúc tác thủy phân liên kết N-glycosid, tách base (Hypoxanthin) khỏi đường (Ribose/Deoxyribose)."
+            },
+            {
+                "questionNumber": 37,
+                "question": "Trong tổng hợp purin tân tạo, enzyme GAR transformylase xúc tác phản ứng formyl hóa GAR tạo thành chất nào?",
+                "answerOptions": [
+                    {"text": "Glycinamid ribonucleotid (GAR)", "isCorrect": false},
+                    {"text": "Formyl glyciamid ribonucleotid (FGAR)", "isCorrect": true},
+                    {"text": "5-phosphoribosylamin", "isCorrect": false},
+                    {"text": "Formyl glycinamidin ribonucleotid", "isCorrect": false}
+                ],
+                "explanation": "GAR (Glycinamid ribonucleotid) sau khi được formyl hóa nhờ **GAR transformylase** sẽ tạo thành **FGAR** (Formyl glyciamid ribonucleotid)."
+            },
+            {
+                "questionNumber": 38,
+                "question": "Sự tổng hợp purin tân tạo lấy năng lượng từ ATP trong bao nhiêu phản ứng (chủ yếu)?",
+                "answerOptions": [
+                    {"text": "2", "isCorrect": false},
+                    {"text": "4", "isCorrect": true},
+                    {"text": "5", "isCorrect": false},
+                    {"text": "6", "isCorrect": false}
+                ],
+                "explanation": "Con đường tổng hợp purin tân tạo 10 bước tiêu thụ **ATP** ở các phản ứng: 1, 3, 5, và 7 (hoạt hóa PRPP, tổng hợp GAR, tổng hợp FGAM và đóng vòng để tạo AIR)."
+            },
+            {
+                "questionNumber": 39,
+                "question": "Phân tử nào là chất dự trữ và vận chuyển năng lượng hóa học quan trọng nhất trong cơ thể?",
+                "answerOptions": [
+                    {"text": "Acid amin", "isCorrect": false},
+                    {"text": "Lipid", "isCorrect": false},
+                    {"text": "ATP", "isCorrect": true},
+                    {"text": "Glucose", "isCorrect": false}
+                ],
+                "explanation": "**ATP** (Adenosin triphosphat) là 'đồng tiền năng lượng' phổ quát, đóng vai trò chính trong việc tích trữ và vận chuyển năng lượng hóa học cho hầu hết các hoạt động tế bào."
+            },
+            {
+                "questionNumber": 40,
+                "question": "Con đường tổng hợp nucleotid mà các base purin/pyrimidin tự do được dùng lại gọi là gì?",
+                "answerOptions": [
+                    {"text": "Con đường tân tạo (De novo pathway)", "isCorrect": false},
+                    {"text": "Con đường thoái hóa", "isCorrect": false},
+                    {"text": "Con đường tận dụng (Salvage pathway)", "isCorrect": true},
+                    {"text": "Con đường đường phân", "isCorrect": false}
+                ],
+                "explanation": "Con đường **tận dụng (Salvage pathway)** sử dụng các base tự do (sinh ra từ thoái hóa acid nucleic) để tái tổng hợp nucleotid, giúp tiết kiệm năng lượng so với con đường tân tạo."
+            },
+            {
+                "questionNumber": 41,
+                "question": "Acid amin nào tham gia tổng hợp cả nhân purin và nhân pyrimidin (cho N hoặc C)?",
+                "answerOptions": [
+                    {"text": "Alanin", "isCorrect": false},
+                    {"text": "Glycin", "isCorrect": false},
+                    {"text": "Glutamin", "isCorrect": true},
+                    {"text": "Serin", "isCorrect": false}
+                ],
+                "explanation": "**Glutamin** cung cấp N3 và N9 cho purin, và cung cấp N3 cho pyrimidin (thông qua Carbamoylphosphat). Aspartat cũng tham gia cả hai nhưng Glutamin có vai trò rộng hơn trong việc cung cấp nhóm amin."
+            },
+            {
+                "questionNumber": 42,
+                "question": "Trong thoái hóa purin, Guanosin bị thủy phân tạo thành Guanin dưới tác dụng của enzyme nào?",
+                "answerOptions": [
+                    {"text": "Nucleosidase", "isCorrect": true},
+                    {"text": "Nucleotidase", "isCorrect": false},
+                    {"text": "Adenosin deaminase", "isCorrect": false},
+                    {"text": "Xanthin oxidase", "isCorrect": false}
+                ],
+                "explanation": "**Nucleosidase** (Purin Nucleosid Phosphorylase - PNP) thủy phân nucleosid (Guanosin) thành base (Guanin) và đường (ribose)."
+            },
+            {
+                "questionNumber": 43,
+                "question": "Enzyme nào xúc tác tổng hợp dTMP từ dUMP?",
+                "answerOptions": [
+                    {"text": "Ribonucleotid reductase", "isCorrect": false},
+                    {"text": "Thymidylat synthetase", "isCorrect": true},
+                    {"text": "DNA polymerase", "isCorrect": false},
+                    {"text": "Cytidylat synthetase", "isCorrect": false}
+                ],
+                "explanation": "**Thymidylat synthetase** xúc tác phản ứng methyl hóa dUMP (deoxyuridylat) thành dTMP (deoxythymidylat)."
+            },
+            {
+                "questionNumber": 44,
+                "question": "Trong tổng hợp purin tân tạo, D-Ribose-5-P được hoạt hóa tạo PRPP nhờ ATP và enzyme nào?",
+                "answerOptions": [
+                    {"text": "PRPP synthetase", "isCorrect": true},
+                    {"text": "PRPP aminotransferase", "isCorrect": false},
+                    {"text": "Ribokinase", "isCorrect": false},
+                    {"text": "Adenosin kinase", "isCorrect": false}
+                ],
+                "explanation": "Phản ứng Ribose-5-P + ATP -> PRPP + AMP được xúc tác bởi **PRPP synthetase**."
+            },
+            {
+                "questionNumber": 45,
+                "question": "Trong thoái hóa pyrimidin, beta-ureidopropionat được thủy phân tạo beta-alanin, CO2 và NH3 nhờ enzyme nào?",
+                "answerOptions": [
+                    {"text": "Dihydropyrimidin dehydrogenase", "isCorrect": false},
+                    {"text": "Dihydropyrimidinase", "isCorrect": false},
+                    {"text": "beta-ureidopropionase", "isCorrect": true},
+                    {"text": "Aminotransferase", "isCorrect": false}
+                ],
+                "explanation": "**beta-ureidopropionase** xúc tác bước cuối cùng của thoái hóa uracil/cytosin (trước khi tạo beta-alanin) và thymin (trước khi tạo beta-amino isobutyrat)."
+            },
+            {
+                "questionNumber": 46,
+                "question": "Phản ứng IMP -> XMP (Xanthosin monophosphat) là phản ứng gì?",
+                "answerOptions": [
+                    {"text": "Amin hóa", "isCorrect": false},
+                    {"text": "Khử nước", "isCorrect": false},
+                    {"text": "Oxy hóa", "isCorrect": true},
+                    {"text": "Phosphoryl hóa", "isCorrect": false}
+                ],
+                "explanation": "Phản ứng **IMP -> XMP** là phản ứng **Oxy hóa** do IMP dehydrogenase xúc tác, cần $NAD^+$ để tạo $\text{NADH} + H^+$, thêm nhóm carbonyl ở C2."
+            },
+            {
+                "questionNumber": 47,
+                "question": "Enzyme nào xúc tác phản ứng Guanin -> Xanthin?",
+                "answerOptions": [
+                    {"text": "Guanosin kinase", "isCorrect": false},
+                    {"text": "Guanin desaminase", "isCorrect": true},
+                    {"text": "HGPRT", "isCorrect": false},
+                    {"text": "Xanthin oxidase", "isCorrect": false}
+                ],
+                "explanation": "**Guanin desaminase** loại bỏ nhóm amin khỏi Guanin, biến nó thành Xanthin. Xanthin sau đó được Xanthin oxidase chuyển hóa thành Acid uric."
+            },
+            {
+                "questionNumber": 48,
+                "question": "Phân tử nào là chất cho nhóm amin để chuyển XMP -> GMP?",
+                "answerOptions": [
+                    {"text": "Glycin", "isCorrect": false},
+                    {"text": "Aspartat", "isCorrect": false},
+                    {"text": "Glutamin", "isCorrect": true},
+                    {"text": "Serin", "isCorrect": false}
+                ],
+                "explanation": "Phản ứng XMP -> GMP là phản ứng amin hóa, trong đó nhóm amide của **Glutamin** cung cấp nhóm amin."
+            },
+            {
+                "questionNumber": 49,
+                "question": "Thymidinkinase là enzyme thuộc con đường chuyển hóa nào?",
+                "answerOptions": [
+                    {"text": "Tân tạo pyrimidin", "isCorrect": false},
+                    {"text": "Tận dụng pyrimidin", "isCorrect": true},
+                    {"text": "Thoái hóa purin", "isCorrect": false},
+                    {"text": "Thoái hóa pyrimidin", "isCorrect": false}
+                ],
+                "explanation": "**Thymidinkinase** (TK) xúc tác Thymidin + ATP -> dTMP + ADP. Đây là một enzyme quan trọng trong con đường **tận dụng pyrimidin**."
+            },
+            {
+                "questionNumber": 50,
+                "question": "Sự hình thành Nucleosid từ Nucleotid được xúc tác bởi enzyme nào?",
+                "answerOptions": [
+                    {"text": "Nucleosidase", "isCorrect": false},
+                    {"text": "Kinase", "isCorrect": false},
+                    {"text": "5'-nucleotidase", "isCorrect": true},
+                    {"text": "Phosphodiesterase", "isCorrect": false}
+                ],
+                "explanation": "**5'-nucleotidase** thủy phân nhóm phosphate ra khỏi nucleotid (ví dụ AMP -> Adenosin), tạo ra nucleosid. Kinase làm điều ngược lại (thêm phosphate)."
+            }
+        ];
+
+        
+        // 2. Hàm để tạo và hiển thị tất cả câu hỏi
+        function renderAllQuestions() {
+            const listContainer = document.getElementById('questions-list');
+            const paletteContainer = document.getElementById('question-palette');
+            listContainer.innerHTML = '';
+            paletteContainer.innerHTML = ''; // Reset palette
+
+            quizData.forEach((q, qIndex) => {
+                // --- 1. Tạo block chứa câu hỏi ---
+                const block = document.createElement('div');
+                block.classList.add('question-block');
+                block.id = `q-${qIndex}`;
+
+                // Tiêu đề câu hỏi
+                const questionText = document.createElement('div');
+                questionText.classList.add('question-text');
+                questionText.innerHTML = `Câu ${q.questionNumber}: ${q.question}`;
+                block.appendChild(questionText);
+
+                // Khu vực chứa đáp án
+                const optionsArea = document.createElement('div');
+                optionsArea.classList.add('options-area');
+                
+                const optionLabels = ['A', 'B', 'C', 'D'];
+                
+                q.answerOptions.forEach((option, oIndex) => {
+                    const button = document.createElement('button');
+                    button.classList.add('option-button');
+                    button.innerHTML = `<span>${optionLabels[oIndex]}</span> ${option.text}`;
+                    button.onclick = () => selectAnswer(qIndex, oIndex, button);
+                    button.setAttribute('data-option-index', oIndex); 
+                    optionsArea.appendChild(button);
+                });
+                block.appendChild(optionsArea);
+
+                // Khu vực Feedback và Giải thích
+                const feedbackArea = document.createElement('div');
+                feedbackArea.classList.add('feedback-area');
+                feedbackArea.id = `feedback-${qIndex}`;
+                block.appendChild(feedbackArea);
+
+                listContainer.appendChild(block);
+
+                // --- 2. Tạo Palette Item ---
+                const paletteItem = document.createElement('a');
+                paletteItem.classList.add('palette-item');
+                paletteItem.href = `#q-${qIndex}`; // Liên kết đến câu hỏi
+                paletteItem.innerText = q.questionNumber;
+                paletteItem.setAttribute('data-q-index', qIndex);
+                paletteItem.setAttribute('data-status', 'unanswered');
+                paletteItem.onclick = (e) => {
+                    e.preventDefault();
+                    jumpToQuestion(qIndex);
+                };
+                paletteContainer.appendChild(paletteItem);
+
+                // Khôi phục trạng thái đã chọn nếu có (cho nút Làm Lại)
+                if (userSelections[qIndex] !== null) {
+                    const selectedIndex = userSelections[qIndex];
+                    const selectedButton = optionsArea.querySelector(`[data-option-index="${selectedIndex}"]`);
+                    if (selectedButton) {
+                        selectedButton.classList.add('selected');
+                        paletteItem.setAttribute('data-status', 'answered');
+                    }
+                }
+            });
+        }
+
+        // Hàm cuộn đến câu hỏi
+        function jumpToQuestion(qIndex) {
+            const questionBlock = document.getElementById(`q-${qIndex}`);
+            if (questionBlock) {
+                questionBlock.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Hàm xử lý khi người dùng chọn đáp án
+        function selectAnswer(qIndex, oIndex, selectedButton) {
+            if (quizSubmitted) return;
+
+            const block = document.getElementById(`q-${qIndex}`);
+            const optionsArea = block.querySelector('.options-area');
+            const paletteItem = document.querySelector(`.palette-item[data-q-index="${qIndex}"]`);
+
+            // Xóa trạng thái 'selected' của tất cả các nút
+            optionsArea.querySelectorAll('.option-button').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+
+            // Đánh dấu nút được chọn hiện tại
+            selectedButton.classList.add('selected');
+            
+            // Lưu lựa chọn và cập nhật trạng thái palette
+            userSelections[qIndex] = oIndex;
+            if (paletteItem) {
+                paletteItem.setAttribute('data-status', 'answered');
+            }
+        }
+
+        // Hàm Nộp Bài (Hiển thị kết quả và giải thích)
+        function submitQuiz() {
+            if (quizSubmitted) return;
+            quizSubmitted = true;
+            
+            let correctCount = 0;
+            const totalQuestions = quizData.length;
+            
+            // Ẩn nút Nộp Bài, hiện nút Làm Lại
+            document.getElementById('submit-button').style.display = 'none';
+            document.getElementById('restart-button').style.display = 'block';
+
+            // Lặp qua từng câu hỏi để chấm điểm và hiển thị kết quả chi tiết
+            quizData.forEach((q, qIndex) => {
+                const block = document.getElementById(`q-${qIndex}`);
+                const optionsArea = block.querySelector('.options-area');
+                const feedbackArea = document.getElementById(`feedback-${qIndex}`);
+                const paletteItem = document.querySelector(`.palette-item[data-q-index="${qIndex}"]`);
+                const userSelectionIndex = userSelections[qIndex];
+
+                let isCorrect = false;
+                let correctOptionText = '';
+                
+                // 1. Vô hiệu hóa và đánh dấu tất cả các nút
+                optionsArea.querySelectorAll('.option-button').forEach(btn => {
+                    const oIndex = parseInt(btn.getAttribute('data-option-index'));
+                    const isTheCorrectAnswer = q.answerOptions[oIndex].isCorrect;
+                    
+                    btn.classList.add('disabled'); // Vô hiệu hóa
+                    btn.onclick = null; // Vô hiệu hóa click
+
+                    if (isTheCorrectAnswer) {
+                        btn.classList.add('correct');
+                        correctOptionText = btn.innerText;
+                    }
+                    
+                    // Nếu đây là nút người dùng chọn
+                    if (oIndex === userSelectionIndex) {
+                        if (isTheCorrectAnswer) {
+                            isCorrect = true;
+                        } else {
+                            btn.classList.add('incorrect-selected');
+                            btn.classList.remove('selected');
+                        }
+                    } else {
+                        btn.classList.remove('selected'); // Loại bỏ highlight chọn ban đầu
+                    }
+                });
+                
+                // 2. Cập nhật điểm
+                if (isCorrect) {
+                    correctCount++;
+                    if (paletteItem) paletteItem.setAttribute('data-status', 'correct');
+                } else {
+                    if (paletteItem) {
+                         if (userSelectionIndex !== null) {
+                            paletteItem.setAttribute('data-status', 'incorrect');
+                         } else {
+                            paletteItem.setAttribute('data-status', 'unanswered-final');
+                         }
+                    }
+                }
+                
+                // 3. Hiển thị Feedback và Giải thích (sử dụng toggle)
+                let feedbackHTML = '';
+                let resultIconClass = '';
+                
+                if (userSelectionIndex !== null) {
+                    if (isCorrect) {
+                        feedbackArea.classList.add('correct-feedback');
+                        feedbackArea.classList.remove('incorrect-feedback');
+                        resultIconClass = 'correct-icon';
+                        feedbackHTML = `
+                            <i class="fas fa-check-circle result-icon ${resultIconClass}"></i>
+                            <div>
+                                **Chính xác!**
+                                <button class="explanation-toggle" onclick="toggleExplanation(this, '${qIndex}')"><i class="fas fa-search-plus"></i> Xem Giải Thích Chi Tiết</button>
+                            </div>
+                        `;
+                    } else {
+                        feedbackArea.classList.add('incorrect-feedback');
+                        feedbackArea.classList.remove('correct-feedback');
+                        resultIconClass = 'incorrect-icon';
+                        feedbackHTML = `
+                            <i class="fas fa-times-circle result-icon ${resultIconClass}"></i>
+                            <div>
+                                **Sai rồi!** Đáp án đúng là: **${correctOptionText}**
+                                <button class="explanation-toggle" onclick="toggleExplanation(this, '${qIndex}')"><i class="fas fa-search-plus"></i> Xem Giải Thích Chi Tiết</button>
+                            </div>
+                        `;
+                    }
+                } else {
+                     feedbackArea.classList.add('incorrect-feedback');
+                     feedbackArea.classList.remove('correct-feedback');
+                     resultIconClass = 'incorrect-icon';
+                     feedbackHTML = `
+                        <i class="fas fa-question-circle result-icon ${resultIconClass}"></i>
+                        <div>
+                            **Chưa trả lời!** Đáp án đúng là: **${correctOptionText}**
+                            <button class="explanation-toggle" onclick="toggleExplanation(this, '${qIndex}')"><i class="fas fa-search-plus"></i> Xem Giải Thích Chi Tiết</button>
+                        </div>
+                     `;
+                }
+                
+                feedbackArea.innerHTML = feedbackHTML;
+                
+                // Thêm phần giải thích ẩn
+                const explanationDiv = document.createElement('div');
+                explanationDiv.classList.add('explanation-text');
+                explanationDiv.id = `explanation-${qIndex}`;
+                explanationDiv.innerHTML = `<strong>Giải thích:</strong> ${q.explanation}`;
+                feedbackArea.appendChild(explanationDiv);
+
+                feedbackArea.style.display = 'flex';
+            });
+            
+            // 4. Hiển thị điểm cuối cùng theo thang 10
+            const finalScore = (correctCount / totalQuestions) * 10;
+            const percentageWidth = (finalScore / 10) * 100;
+            
+            document.getElementById('correct-count-display').innerHTML = `Số câu đúng: <strong>${correctCount}</strong> / ${totalQuestions}`;
+            
+            const scoreBar = document.getElementById('score-bar');
+            scoreBar.style.width = `${percentageWidth}%`;
+            scoreBar.innerText = `${finalScore.toFixed(2)} / 10`;
+
+            document.getElementById('final-result-area').style.display = 'block';
+            
+            // Cuộn lên đầu trang để người dùng thấy kết quả
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Hàm bật/tắt giải thích
+        function toggleExplanation(button, qIndex) {
+            const explanation = document.getElementById(`explanation-${qIndex}`);
+            const icon = button.querySelector('i');
+            
+            if (explanation.style.display === 'block') {
+                explanation.style.display = 'none';
+                button.innerHTML = '<i class="fas fa-search-plus"></i> Xem Giải Thích Chi Tiết';
+                icon.classList.remove('fa-search-minus');
+                icon.classList.add('fa-search-plus');
+            } else {
+                explanation.style.display = 'block';
+                button.innerHTML = '<i class="fas fa-search-minus"></i> Ẩn Giải Thích Chi Tiết';
+                icon.classList.remove('fa-search-plus');
+                icon.classList.add('fa-search-minus');
+            }
+        }
+        
+        // 5. Hàm làm lại (reset) bài kiểm tra
+        function resetQuiz() {
+            // Reset trạng thái toàn cục
+            userSelections.fill(null);
+            quizSubmitted = false;
+            
+            // Ẩn kết quả và nút làm lại, hiện nút nộp bài
+            document.getElementById('final-result-area').style.display = 'none';
+            document.getElementById('restart-button').style.display = 'none';
+            document.getElementById('submit-button').style.display = 'block';
+            
+            // Render lại câu hỏi (reset giao diện)
+            renderAllQuestions(); 
+            
+            // Cuộn lên đầu trang
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Bắt đầu hiển thị các câu hỏi khi trang tải xong
+        window.onload = renderAllQuestions;
+
+    </script>
+</body>
+</html>
